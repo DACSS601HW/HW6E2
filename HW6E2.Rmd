@@ -1,0 +1,129 @@
+---
+title: An R Markdown document converted from "HW6E2.ipynb"
+output: html_document
+---
+
+```{r LINK_OBJECT, eval=TRUE, echo=TRUE, message=FALSE}
+#constructs a full URL to a file hosted on GitHub by piecing together parts of the path (base repo URL, subdirectory, and filename). The final result is a single string that points to an Excel file online
+git='https://github.com/DACSS601HW/'
+org='HW6E2/raw/refs/heads/main/'
+file='HDR25_Statistical_Annex_HDI_Table.xlsx'
+
+gitLocation=paste0(git,org)
+fullLocation=paste0(gitLocation,file)
+HDRFile=(fullLocation)
+```
+
+```{r READ_OBJECT, eval=TRUE, echo=TRUE, message=FALSE}
+#Ensures the readxl package is available
+if(!require(readxl)){install.packages('readxl')}; library(readxl)
+#Creates a temporary file on your computer
+Temp_File_HDR <- tempfile(fileext = "xlsx")
+#Downloads an Excel file from the web into that temporary file
+download.file(HDRFile,Temp_File_HDR, mode = "wb")
+#Reads the Excel file into R as a data frame–like object
+DIRTY_HDR <- read_excel(Temp_File_HDR)
+```
+
+```{r TRIM_DATA, eval=TRUE, echo=TRUE, message=FALSE}
+#removes the first 7 rows from the dataset DIRTY_HDR and overwrites the object with the trimmed version
+DIRTY_HDR <- DIRTY_HDR[-(1:7), ]
+```
+
+```{r ASSIGN_NAMES, eval=TRUE, echo=TRUE, message=FALSE}
+#manually assigns column names to the dataset DIRTY_HDR
+colnames(DIRTY_HDR) <- c("...1", "...2", "Human Development Index (HDI)", "...4", "Life expectancy at birth", "...6", "Expected years of schooling", "...8", "Mean years of schooling", "...10", "Gross national income (GNI) per capita", "...12", "GNI per capita rank minus HDI rank", "...14", "HDI rank")
+```
+
+```{r PRINT_HEAD, eval=TRUE, echo=TRUE, message=FALSE}
+#displays the first few rows of the dataset DIRTY_HDR
+print(head(DIRTY_HDR))
+```
+
+```{r REDEFINE_COLNAMES, eval=TRUE, echo=TRUE, message=FALSE}
+#redefining the column names again, this time with more meaningful labels for the first two columns and a clearer name for the final rank column
+colnames(DIRTY_HDR) <- c("HDI Rank", "Country", "Human Development Index (HDI)", "...4", "Life expectancy at birth", "...6", "Expected years of schooling", "...8", "Mean years of schooling", "...10", "Gross national income (GNI) per capita", "...12", "GNI per capita rank minus HDI rank", "...14", "HDI rank(2022)")
+```
+
+```{r PRINT_HEAD2}
+#displays the first few rows of the dataset DIRTY_HDR
+print(head(DIRTY_HDR))
+```
+
+```{r REMOVE_COLUMNS, eval=TRUE, echo=TRUE, message=FALSE}
+#removes specific columns—columns 4, 6, 8, 10, 12, and 14—from the dataset DIRTY_HDR
+DIRTY_HDR <- DIRTY_HDR[, -c(4, 6, 8, 10, 12, 14)]
+```
+
+```{r COMPACT_SUMMARY, eval=TRUE, echo=TRUE, message=FALSE}
+#compact summary of the internal structure of DIRTY_HDR
+str(DIRTY_HDR)
+```
+
+```{r REMOVE_MISC_ROWS, eval=TRUE, echo=TRUE, message=FALSE}
+#removes rows that are not actual countries, but instead represent aggregate category labels in the HDR table
+DIRTY_HDR <- DIRTY_HDR[!DIRTY_HDR$Country %in% c("High human Development", "Medium human development", "Low human development"), ]
+```
+
+```{r TRUNCATE_DF, eval=TRUE, echo=TRUE, message=FALSE}
+#keeps only the first south_sudan_index[1] rows of DIRTY_HDR and discards everything after that
+south_sudan_index <- which(DIRTY_HDR$Country == "South Sudan")
+DIRTY_HDR <- DIRTY_HDR[1:south_sudan_index[1], ]
+#returns the last 6 rows of the dataset by default
+  print(tail(DIRTY_HDR))
+```
+
+```{r REMOVE_NA, eval=TRUE, echo=TRUE, message=FALSE}
+#removes all rows where the HDI rank(2022) column is NA (missing)
+DIRTY_HDR <- DIRTY_HDR[!is.na(DIRTY_HDR$`HDI rank(2022)`), ]
+```
+
+```{r PRINT_TAIL, eval=TRUE, echo=TRUE, message=FALSE}
+#returns the last 6 rows of the dataset by default
+tail(DIRTY_HDR)
+```
+
+```{r SELECT_CONVERT_NUMERICAL_COLUMNS, eval=TRUE, echo=TRUE, message=FALSE}
+# Get column names excluding 'Country'
+cols_to_convert <- colnames(DIRTY_HDR)
+cols_to_convert <- cols_to_convert[cols_to_convert != "Country"]
+
+# Convert these columns to numeric
+for (col_name in cols_to_convert) {
+  DIRTY_HDR[[col_name]] <- as.numeric(DIRTY_HDR[[col_name]])
+}
+```
+
+```{r DISPLAY_INTERNAL_STRUCTURE, eval=TRUE, echo=TRUE, message=FALSE}
+# Display the structure to confirm data types
+str(DIRTY_HDR)
+```
+
+```{r COMPUTE_PRINT_MEAN, eval=TRUE, echo=TRUE, message=FALSE}
+# Compute and print the mean of each variable
+mean_life_expectancy <- mean(DIRTY_HDR$`Life expectancy at birth`, na.rm = TRUE)
+mean_expected_schooling <- mean(DIRTY_HDR$`Expected years of schooling`, na.rm = TRUE)
+mean_mean_schooling <- mean(DIRTY_HDR$`Mean years of schooling`, na.rm = TRUE)
+mean_gni_per_capita <- mean(DIRTY_HDR$`Gross national income (GNI) per capita`, na.rm = TRUE)
+
+cat("Mean Life expectancy at birth:", mean_life_expectancy, "\n")
+cat("Mean Expected years of schooling:", mean_expected_schooling, "\n")
+cat("Mean Mean years of schooling:", mean_mean_schooling, "\n")
+cat("Mean Gross national income (GNI) per capita:", mean_gni_per_capita, "\n")
+```
+
+```{r COPY_DATASET, eval=TRUE, echo=TRUE, message=FALSE}
+#Creates a new copy of the dataset called CLEAN_HDR
+CLEAN_HDR <- DIRTY_HDR
+```
+
+```{r SAVE_CSV, eval=TRUE, echo=TRUE, message=FALSE}
+#saves your cleaned dataset (CLEAN_HDR) to a CSV file named "CLEAN_HDR.csv" in your current working directory
+write.csv(CLEAN_HDR, "CLEAN_HDR.csv", row.names = FALSE)
+```
+
+```{r SAVE_RDS, eval=TRUE, echo=TRUE, message=FALSE}
+#Saves the cleaned dataset CLEAN_HDR to a binary R file called "CLEAN_HDR.rds"
+saveRDS(CLEAN_HDR, "CLEAN_HDR.rds")
+```
+
